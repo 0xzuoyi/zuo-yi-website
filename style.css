@@ -1,0 +1,276 @@
+
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap');
+
+    :root {
+      color-scheme: light dark;
+      --bg: #f3edf6;
+      --surface: #e9dfee;
+      --ink: #211525;
+      --muted: #6e6173;
+      --line: rgba(62, 39, 70, .17);
+      --accent: #8f3eb5;
+      --accent-2: #d37a22;
+      --accent-soft: #dfc5eb;
+      --tag-ink: #5e2878;
+      --shadow: rgba(51, 30, 59, .1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #17111d;
+        --surface: #211827;
+        --ink: #f7f0fa;
+        --muted: #b9aabd;
+        --line: rgba(225, 190, 236, .16);
+        --accent: #d66df2;
+        --accent-2: #f0a13a;
+        --accent-soft: #43234d;
+        --tag-ink: #f1bdff;
+        --shadow: rgba(0, 0, 0, .28);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: var(--accent-soft); color: var(--ink); }
+
+    .page {
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 56px 0 64px;
+    }
+
+    .intro {
+      position: relative;
+      min-height: 70vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(220px, .65fr);
+      gap: 8vw;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .intro::after {
+      content: "";
+      width: clamp(170px, 23vw, 280px);
+      aspect-ratio: 1;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      position: absolute;
+      right: 1%;
+      top: 50%;
+      transform: translateY(-54%);
+      box-shadow: 28px 28px 0 -1px var(--bg), 28px 28px 0 0 var(--accent);
+      opacity: .82;
+      pointer-events: none;
+    }
+
+    .intro-copy { position: relative; z-index: 1; }
+
+    .hello {
+      margin: 0 0 22px;
+      color: var(--accent);
+      font-size: .87rem;
+      font-weight: 600;
+      letter-spacing: .12em;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 760px;
+      font-family: "ZCOOL XiaoWei", "Songti SC", serif;
+      font-size: clamp(3.35rem, 8.5vw, 7.6rem);
+      line-height: .98;
+      font-weight: 400;
+      letter-spacing: -.045em;
+    }
+
+    .lead {
+      max-width: 650px;
+      margin: 32px 0 0;
+      color: var(--muted);
+      font-size: clamp(1.1rem, 2.1vw, 1.45rem);
+      line-height: 1.8;
+    }
+
+    .intro-note {
+      position: relative;
+      z-index: 1;
+      align-self: end;
+      justify-self: end;
+      width: min(100%, 220px);
+      margin-bottom: 8vh;
+      color: var(--muted);
+      font-size: .84rem;
+      line-height: 1.75;
+    }
+
+    .intro-note::before {
+      content: "";
+      display: block;
+      width: 42px;
+      height: 2px;
+      margin-bottom: 15px;
+      background: var(--accent-2);
+    }
+
+    .section {
+      padding: 84px 0 20px;
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 32px;
+      align-items: baseline;
+      margin-bottom: 42px;
+    }
+
+    .section-label {
+      margin: 0;
+      color: var(--accent);
+      font-size: .82rem;
+      font-weight: 600;
+      letter-spacing: .12em;
+    }
+
+    h2 {
+      margin: 0;
+      font-family: "ZCOOL XiaoWei", "Songti SC", serif;
+      font-size: clamp(2rem, 4.2vw, 3.6rem);
+      font-weight: 400;
+      line-height: 1.2;
+    }
+
+    .pursuits {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .pursuit {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr) auto;
+      gap: 32px;
+      align-items: center;
+      padding: 30px 0;
+      border-bottom: 1px solid var(--line);
+      transition: padding .22s ease, color .22s ease;
+    }
+
+    .pursuit:hover { padding-left: 10px; color: var(--accent); }
+
+    .index {
+      color: var(--muted);
+      font-size: .78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pursuit-main h3 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    .pursuit-main p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .tag {
+      padding: 7px 10px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--tag-ink);
+      font-size: .76rem;
+      white-space: nowrap;
+    }
+
+    .closing {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 32px;
+      margin-top: 94px;
+      padding-top: 34px;
+      border-top: 1px solid var(--line);
+    }
+
+    .closing p {
+      margin: 0;
+      max-width: 620px;
+      color: var(--muted);
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      line-height: 1.85;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      margin-top: 100px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .78rem;
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100% - 32px, 560px);
+        padding-top: 28px;
+        padding-bottom: 36px;
+      }
+
+      .intro {
+        min-height: 78svh;
+        grid-template-columns: 1fr;
+        align-content: center;
+        gap: 34px;
+        padding: 72px 0 42px;
+      }
+
+      .intro::after {
+        width: 148px;
+        top: 13%;
+        right: -42px;
+        transform: none;
+        opacity: .6;
+      }
+
+      h1 { font-size: clamp(3.8rem, 21vw, 6rem); }
+      .lead { margin-top: 28px; font-size: 1.06rem; }
+      .intro-note { justify-self: start; margin: 0; width: 100%; max-width: 320px; }
+
+      .section { padding-top: 64px; }
+      .section-head, .closing { grid-template-columns: 1fr; gap: 14px; }
+      .section-head { margin-bottom: 28px; }
+
+      .pursuit {
+        grid-template-columns: 38px minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+        padding: 24px 0;
+      }
+
+      .pursuit:hover { padding-left: 0; }
+      .tag { grid-column: 2; justify-self: start; margin-top: 4px; }
+      .closing { margin-top: 70px; }
+      footer { margin-top: 72px; flex-direction: column; gap: 6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .pursuit { transition: none; }
+    }
