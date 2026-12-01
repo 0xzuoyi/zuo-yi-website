@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>全球交易所开市时间圆盘</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#f2f2f5; --card:#ffffff; --ink:#1d1d1f; --muted:#83838a; --faint:#a7a7ad;
+        --line:#e7e7eb; --track:#e2e2e8;
+        --orange:#f96a2c; --orange-ink:#e04e0c; --orange-soft:rgba(249,106,44,.12);
+        --closed:#b8b8bc; --closed-dot:#9a9aa0;
+        --grid:#eeeef1; --center:#ffffff;
+        --band:#2a2a2c;
+        --shadow:0 10px 34px rgba(20,20,30,.10), 0 2px 8px rgba(20,20,30,.06);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#101012; --card:#1c1c1f; --ink:#f4f4f6; --muted:#9d9da6; --faint:#6f6f78;
+          --line:#2d2d33; --track:#2b2b31;
+          --orange-soft:rgba(249,106,44,.18);
+          --closed:#62626b; --closed-dot:#7a7a83;
+          --grid:#26262b; --center:#1c1c1f;
+          --shadow:0 10px 34px rgba(0,0,0,.45);
+        }
+      }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:var(--bg); color:var(--ink);
+        font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+        -webkit-font-smoothing:antialiased;
+      }
+      .wrap{ max-width:880px; margin:0 auto; padding:18px 14px 40px; }
+      .card{
+        background:var(--card); border:1px solid var(--line); border-radius:18px;
+        box-shadow:var(--shadow); padding:20px 22px; margin-bottom:16px;
+      }
+      /* ---------- 顶部状态卡 ---------- */
+      .status-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+      .pill{
+        display:inline-flex; align-items:center; gap:10px;
+        background:var(--track); border-radius:999px; padding:7px 16px 7px 8px;
+      }
+      .pill .track-dot{
+        width:34px; height:20px; border-radius:999px; background:var(--card);
+        display:inline-flex; align-items:center; padding:0 3px;
+      }
+      .pill .track-dot::after{
+        content:""; width:14px; height:14px; border-radius:50%; background:var(--closed-dot);
+        transition:all .25s ease;
+      }
+      .pill.open .track-dot{ justify-content:flex-end; }
+      .pill.open .track-dot::after{ background:var(--orange); }
+      .pill .pill-text{ font-size:21px; font-weight:600; color:var(--muted); letter-spacing:.02em; }
+      .pill.open .pill-text{ color:var(--orange-ink); }
+      .clockbox{ text-align:right; }
+      .clockbox .big-clock{ font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
+      .clockbox .big-date{ font-size:13px; color:var(--muted); margin-top:3px; font-variant-numeric:tabular-nums; }
+      .status-line{ font-size:17px; margin:16px 0 4px; font-variant-numeric:tabular-nums; }
+      .status-sub{ font-size:13.5px; color:var(--muted); margin:0 0 6px; font-variant-numeric:tabular-nums; }
+      .sel-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; font-size:14px; color:var(--muted); }
+      select{
+        font:inherit; color:var(--ink); background:var(--card);
+        border:1px solid var(--line); border-radius:9px; padding:6px 10px; max-width:100%;
+      }
+      .daybar-row{ display:flex; align-items:center; gap:14px; margin-top:18px; }
+      .daybar-row .wd{ font-size:16px; font-weight:600; white-space:nowrap; min-width:3em; }
+      .daybar{
+        position:relative; flex:1; height:15px; border-radius:999px; background:var(--track); overflow:visible;
+      }
+      .daybar .seg{ position:absolute; top:0; height:100%; background:var(--orange); border-radius:999px; }
+      .daybar .seg.past{ opacity:.72; }
+      .daybar .cursor{
+        position:absolute; top:-5px; width:2px; height:25px; background:var(--ink); border-radius:2px;
+        transform:translateX(-1px);
+      }
+      .daybar .cursor::after{
+        content:""; position:absolute; top:-4px; left:50%; transform:translateX(-50%);
+        width:7px; height:7px; border-radius:50%; background:var(--ink);
+      }
+      .daybar-scale{ display:flex; justify-content:space-between; margin:7px 0 0 calc(3em + 14px); font-size:10.5px; color:var(--faint); font-variant-numeric:tabular-nums; }
+      /* ---------- 圆盘卡 ---------- */
+      .tz-note{ text-align:center; color:var(--muted); font-size:15.5px; margin:2px 0 6px; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+      .wheel-wrap{ max-width:730px; margin:0 auto; }
+      svg#wheel{ display:block; width:100%; height:auto; }
+      svg#wheel .arc{ cursor:pointer; transition:opacity .15s ease; }
+      svg#wheel .arc:hover{ opacity:.82; }
+      .legend{ display:flex; justify-content:center; gap:26px; margin-top:10px; font-size:13.5px; color:var(--muted); flex-wrap:wrap; }
+      .legend span{ display:inline-flex; align-items:center; gap:7px; }
+      .swatch{ width:22px; height:10px; border-radius:3px; display:inline-block; }
+      .swatch.o{ background:var(--orange); } .swatch.c{ background:var(--closed); }
+      .open-now{ text-align:center; font-size:14px; margin:12px 0 0; line-height:1.7; }
+      .open-now b{ color:var(--orange-ink); font-weight:700; }
+      .open-now .none{ color:var(--muted); }
+      /* ---------- 列表卡 ---------- */
+      .list-card h2{ font-size:17px; margin:2px 0 6px; }
+      .list-head, .row{
+        display:grid; grid-template-columns:14px 1.5fr .95fr .95fr; gap:10px; align-items:center;
+      }
+      .list-head{ font-size:12px; color:var(--faint); padding:8px 10px 6px 10px; }
+      .list-head .lh-dot{ grid-column:1; } .list-head span:nth-child(2){ grid-column:2; }
+      .row{
+        width:100%; text-align:left; font:inherit; color:inherit; background:transparent;
+        border:0; border-top:1px solid var(--line); padding:11px 10px; cursor:pointer; border-radius:0;
+        min-height:52px;
+      }
+      .row:hover{ background:var(--orange-soft); }
+      .row.selected{ background:var(--orange-soft); }
+      .row .dot{ width:10px; height:10px; border-radius:50%; background:var(--closed-dot); justify-self:center; }
+      .row.open .dot{ background:var(--orange); box-shadow:0 0 0 4px var(--orange-soft); }
+      .row .r-main b{ display:block; font-size:15px; font-weight:600; }
+      .row .r-main i{ display:block; font-style:normal; font-size:12.5px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
+      .row .r-hours{ font-size:13.5px; font-variant-numeric:tabular-nums; line-height:1.55; }
+      .row .r-status{ font-size:13.5px; font-variant-numeric:tabular-nums; line-height:1.55; }
+      .row .r-status .st-open{ color:var(--orange-ink); font-weight:700; }
+      .row .r-status .st-closed{ color:var(--muted); font-weight:600; }
+      .row .r-status small{ display:block; color:var(--muted); font-size:12.5px; }
+      .footnote{ font-size:12.5px; color:var(--faint); line-height:1.7; margin:14px 0 0; }
+      @media (max-width:560px){
+        .card{ padding:16px 14px; border-radius:14px; }
+        .list-head{ display:none; }
+        .row{ grid-template-columns:14px 1fr; grid-template-rows:auto auto; row-gap:3px; }
+        .row .r-hours{ grid-column:2; }
+        .row .r-status{ grid-column:2; }
+        .clockbox .big-clock{ font-size:25px; }
+        .status-line{ font-size:15.5px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <!-- 顶部：选中交易所的状态 -->
+      <section class="card">
+        <div class="status-head">
+          <div class="pill" id="statusPill">
+            <span class="track-dot"></span><span class="pill-text" id="pillText">休市</span>
+          </div>
+          <div class="clockbox">
+            <div class="big-clock" id="bigClock">--:--:--</div>
+            <div class="big-date" id="bigDate">—</div>
+          </div>
+        </div>
+        <p class="status-line" id="statusLine">—</p>
+        <p class="status-sub" id="statusSub">—</p>
+        <div class="sel-row">
+          <label for="exSelect">当前查看</label>
+          <select id="exSelect"></select>
+          <span id="selMeta"></span>
+        </div>
+        <div class="daybar-row">
+          <span class="wd" id="wdLabel">周—</span>
+          <div class="daybar" id="daybar"></div>
+        </div>
+        <div class="daybar-scale"><span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span><span>24</span></div>
+      </section>
+
+      <!-- 中部：24 小时圆盘 -->
+      <section class="card">
+        <p class="tz-note">
+          世界时钟时区：
+          <select id="refTz">
+            <option value="Asia/Shanghai" selected>北京 (UTC+8)</option>
+            <option value="Asia/Hong_Kong">香港 (UTC+8)</option>
+            <option value="Asia/Tokyo">东京 (UTC+9)</option>
+            <option value="Europe/London">伦敦</option>
+            <option value="America/New_York">纽约</option>
+            <option value="UTC">UTC</option>
+          </select>
+          <span id="tzNow"></span>
+        </p>
+        <div class="wheel-wrap">
+          <svg id="wheel" viewBox="0 0 800 800" role="img" aria-label="全球交易所开市时间 24 小时圆盘"></svg>
+        </div>
+        <div class="legend">
+          <span><i class="swatch o"></i>开市中</span>
+          <span><i class="swatch c"></i>休市</span>
+          <span>点击圆环或下方列表可切换查看</span>
+        </div>
+        <p class="open-now" id="openNow"></p>
+      </section>
+
+      <!-- 底部：交易所一览 -->
+      <section class="card list-card">
+        <h2>各交易所一览</h2>
+        <div class="list-head"><span class="lh-dot"></span><span>交易所</span><span id="lhHours">北京时段</span><span>状态</span></div>
+        <div id="exList"></div>
+        <p class="footnote">
+          说明：时段为各市场常规交易时间（含午间休市的拆分显示），已按各市场所在时区自动换算，夏令时自动生效；
+          不含各市场节假日、临时休市与盘前盘后时段。沙特证券交易所为周日至周四交易，其余为周一至周五。
+          芝加哥证券交易所按芝加哥当地 09:30–16:00 计。
+        </p>
+      </section>
+
+    </main>
+
+    <script>
+    'use strict';
+    /* ============ 数据：各交易所当地常规交易时段 ============ */
+    /* days: 0=周日 … 6=周六；sessions 为当地时间 [开市, 收市] */
+    var MON_FRI = [1,2,3,4,5];
+    var EXCHANGES = [
+      { id:'b3',       name:'巴西证券交易所',     city:'圣保罗',     tz:'America/Sao_Paulo',    days:MON_FRI, sessions:[['10:00','17:00']] },
+      { id:'chi',      name:'芝加哥证券交易所',   city:'芝加哥',     tz:'America/Chicago',      days:MON_FRI, sessions:[['09:30','16:00']] },
+      { id:'tsx',      name:'多伦多证券交易所',   city:'多伦多',     tz:'America/Toronto',      days:MON_FRI, sessions:[['09:30','16:00']] },
+      { id:'nyse',     name:'纳斯达克 · 纽交所',  city:'纽约',       tz:'America/New_York',     days:MON_FRI, sessions:[['09:30','16:00']] },
+      { id:'nzx',      name:'新西兰证券交易所',   city:'惠灵顿',     tz:'Pacific/Auckland',     days:MON_FRI, sessions:[['10:00','17:00']] },
+      { id:'asx',      name:'澳大利亚证券交易所', city:'悉尼',       tz:'Australia/Sydney',     days:MON_FRI, sessions:[['10:00','16:00']] },
+      { id:'sgx',      name:'新加坡交易所',       city:'新加坡',     tz:'Asia/Singapore',       days:MON_FRI, sessions:[['09:00','17:00']] },
+      { id:'hkex',     name:'香港证券交易所',     city:'香港',       tz:'Asia/Hong_Kong',       days:MON_FRI, sessions:[['09:30','12:00'],['13:00','16:00']] },
+      { id:'tse',      name:'东京证券交易所',     city:'东京',       tz:'Asia/Tokyo',           days:MON_FRI, sessions:[['09:00','11:30'],['12:30','15:30']] },
+      { id:'sse',      name:'上海证券交易所',     city:'上海',       tz:'Asia/Shanghai',        days:MON_FRI, sessions:[['09:30','11:30'],['13:00','15:00']] },
+      { id:'dfm',      name:'迪拜金融市场',       city:'迪拜',       tz:'Asia/Dubai',           days:MON_FRI, sessions:[['10:00','15:00']] },
+      { id:'tadawul',  name:'沙特证券交易所',     city:'利雅得',     tz:'Asia/Riyadh',          days:[0,1,2,3,4], sessions:[['10:00','15:00']] },
+      { id:'nse',      name:'印度国家证券交易所', city:'孟买',       tz:'Asia/Kolkata',         days:MON_FRI, sessions:[['09:15','15:30']] },
+      { id:'moex',     name:'莫斯科证券交易所',   city:'莫斯科',     tz:'Europe/Moscow',        days:MON_FRI, sessions:[['10:00','18:45']] },
+      { id:'jse',      name:'约翰内斯堡证券交易所', city:'约翰内斯堡', tz:'Africa/Johannesburg', days:MON_FRI, sessions:[['09:00','17:00']] },
+      { id:'xetra',    name:'法兰克福证券交易所', city:'法兰克福',   tz:'Europe/Berlin',        days:MON_FRI, sessions:[['09:00','17:30']] },
+      { id:'lse',      name:'伦敦证券交易所',     city:'伦敦',       tz:'Europe/London',        days:MON_FRI, sessions:[['08:00','16:30']] },
+      { id:'euronext', name:'泛欧证券交易所',     city:'巴黎',       tz:'Europe/Paris',         days:MON_FRI, sessions:[['09:00','17:30']] }
+    ];
+    var REF_NAMES = { 'Asia/Shanghai':'北京', 'Asia/Hong_Kong':'香港', 'Asia/Tokyo':'东京', 'Europe/London':'伦敦', 'America/New_York':'纽约', 'UTC':'UTC' };
+    var WD_CN = ['周日','周一','周二','周三','周四','周五','周六'];
+    var WD_EN = { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 };
+
+    var state = { selected:'sse', refTz:'Asia/Shanghai', wheelSig:'', listStamp:0 };
+
+    /* ============ 时区换算工具（基于 Intl，自动处理夏令时） ============ */
+    var fmtCache = {};
+    function dtf(tz){
+      if(!fmtCache[tz]){
+        fmtCache[tz] = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz, year:'numeric', month:'2-digit', day:'2-digit',
+          weekday:'short', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'
+        });
+      }
+      return fmtCache[tz];
+    }
+    /* 某时刻在指定时区的年月日时分秒 */
+    function partsInTz(tz, date){
+      var o = {};
+      dtf(tz).formatToParts(date).forEach(function(p){ o[p.type] = p.value; });
+      return {
+        y:+o.year, m:+o.month, d:+o.day, wd:WD_EN[o.weekday],
+        H:(+o.hour)%24, M:+o.minute, S:+o.second
+      };
+    }
+    /* 指定时区相对 UTC 的偏移（毫秒） */
+    function tzOffsetMs(tz, date){
+      var p = partsInTz(tz, date);
+      var asUtc = Date.UTC(p.y, p.m-1, p.d, p.H, p.M, p.S);
+      return asUtc - Math.floor(date.getTime()/1000)*1000;
+    }
+    /* 把某时区的墙上时间换算成 UTC 时刻 */
+    function localToUtc(tz, y, m, d, H, M){
+      var utc = Date.UTC(y, m-1, d, H, M);
+      for(var i=0;i<3;i++){
+        var nu = Date.UTC(y, m-1, d, H, M) - tzOffsetMs(tz, new Date(utc));
+        if(nu === utc) break;
+        utc = nu;
+      }
+      return new Date(utc);
+    }
+    function pad(n){ return (n<10?'0':'')+n; }
+    function fmtDateTimeInTz(tz, date){
+      var p = partsInTz(tz, date);
+      return p.y+'-'+pad(p.m)+'-'+pad(p.d)+' '+pad(p.H)+':'+pad(p.M)+':'+pad(p.S);
+    }
+    function fmtTimeInTz(tz, date){
+      var p = partsInTz(tz, date);
+      return pad(p.H)+':'+pad(p.M);
+    }
+    function fmtDur(ms){
+      var min = Math.max(0, Math.round(ms/60000));
+      if(min < 60) return min + ' 分钟';
+      var h = Math.floor(min/60), m = min%60;
+      if(h < 24) return h + ' 小时' + (m ? ' ' + m + ' 分' : '');
+      var dd = Math.floor(h/24);
+      return dd + ' 天 ' + (h%24) + ' 小时';
+    }
+
+    /* ============ 交易时段计算 ============ */
+    /* 生成交易所当地日期附近若干天的时段（UTC 时刻） */
+    function sessionsUtc(ex, around, backDays, fwdDays){
+      var p = partsInTz(ex.tz, around);
+      var out = [];
+      for(var off=-backDays; off<=fwdDays; off++){
+        var base = new Date(Date.UTC(p.y, p.m-1, p.d+off));
+        if(ex.days.indexOf(base.getUTCDay()) === -1) continue;
+        var y = base.getUTCFullYear(), m = base.getUTCMonth()+1, d = base.getUTCDate();
+        ex.sessions.forEach(function(s){
+          var o = s[0].split(':'), c = s[1].split(':');
+          out.push({
+            open:  localToUtc(ex.tz, y, m, d, +o[0], +o[1]),
+            close: localToUtc(ex.tz, y, m, d, +c[0], +c[1])
+          });
+        });
+      }
+      out.sort(function(a,b){ return a.open - b.open; });
+      return out;
+    }
+    /* 当前开/休市状态与下一次开/收市 */
+    function statusOf(ex, now){
+      var ss = sessionsUtc(ex, now, 1, 9);
+      for(var i=0;i<ss.length;i++){
+        if(now >= ss[i].open && now < ss[i].close) return { open:true, until:ss[i].close };
+      }
+      for(var j=0;j<ss.length;j++){
+        if(ss[j].open > now) return { open:false, nextOpen:ss[j].open };
+      }
+      return { open:false, nextOpen:null };
+    }
+    /* 参考时区当天 0 点的 UTC 时刻 */
+    function refDayStart(refTz, now){
+      var p = partsInTz(refTz, now);
+      return localToUtc(refTz, p.y, p.m, p.d, 0, 0);
+    }
+    /* 交易所时段投影到参考时区当天 0–24 小时的片段 */
+    function piecesFor(ex, now, refTz){
+      var start = refDayStart(refTz, now).getTime();
+      return sessionsUtc(ex, now, 2, 2).map(function(s){
+        return { a:(s.open.getTime()-start)/36e5, b:(s.close.getTime()-start)/36e5, open:s.open, close:s.close };
+      }).map(function(p){
+        return { a:Math.max(0,p.a), b:Math.min(24,p.b), open:p.open, close:p.close };
+      }).filter(function(p){ return p.b - p.a > 0.02; });
+    }
+    function fracToHM(f){
+      var H = Math.floor(f), M = Math.round((f-H)*60);
+      if(M === 60){ H++; M = 0; }
+      if(H >= 24) return '24:00';
+      return pad(H) + ':' + pad(M);
+    }
+
+    /* ============ SVG 圆盘 ============ */
+    var CX = 400, CY = 400;
+    var R_BAND = 385, BAND_W = 31;          /* 外圈黑环 */
+    var R_OUT = 366, R_IN = 128;            /* 时段环区域 */
+    var N = EXCHANGES.length;
+    var STEP = (R_OUT - R_IN) / N, BAND = STEP - 1.6;
+
+    function polar(r, hour){
+      var a = hour/24 * Math.PI * 2;
+      return [CX + r*Math.sin(a), CY - r*Math.cos(a)];
+    }
+    function arcPath(rO, rI, h0, h1){
+      var p0 = polar(rO,h0), p1 = polar(rO,h1), p2 = polar(rI,h1), p3 = polar(rI,h0);
+      var large = (h1-h0) > 12 ? 1 : 0;
+      return 'M'+p0[0].toFixed(1)+' '+p0[1].toFixed(1)+
+             ' A'+rO+' '+rO+' 0 '+large+' 1 '+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+
+             ' L'+p2[0].toFixed(1)+' '+p2[1].toFixed(1)+
+             ' A'+rI+' '+rI+' 0 '+large+' 0 '+p3[0].toFixed(1)+' '+p3[1].toFixed(1)+' Z';
+    }
+    function arcLinePath(r, h0, h1){
+      var p0 = polar(r,h0), p1 = polar(r,h1);
+      var large = (h1-h0) > 12 ? 1 : 0;
+      return 'M'+p0[0].toFixed(1)+' '+p0[1].toFixed(1)+' A'+r+' '+r+' 0 '+large+' 1 '+p1[0].toFixed(1)+' '+p1[1].toFixed(1);
+    }
+    function ringRadii(i){ /* i=0 为最外环 */
+      var rO = R_OUT - i*STEP;
+      return { rO:rO, rI:rO-BAND, rM:rO-BAND/2 };
+    }
+
+    var svg = document.getElementById('wheel');
+    var SVGNS = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs, parent){
+      var e = document.createElementNS(SVGNS, tag);
+      for(var k in attrs) e.setAttribute(k, attrs[k]);
+      if(parent) parent.appendChild(e);
+      return e;
+    }
+
+    var handsG = null, hourHand = null, minHand = null, secHand = null, nowDot = null;
+
+    function buildWheel(now){
+      var refTz = state.refTz;
+      while(svg.firstChild) svg.removeChild(svg.firstChild);
+      var defs = el('defs', {}, svg);
+
+      /* 底盘与放射网格线 */
+      el('circle', { cx:CX, cy:CY, r:R_OUT+2, fill:'var(--center)' }, svg);
+      for(var h=0; h<24; h++){
+        var a = polar(R_IN-4, h), b = polar(R_OUT, h);
+        el('line', { x1:a[0], y1:a[1], x2:b[0], y2:b[1], stroke:'var(--grid)', 'stroke-width':1 }, svg);
+      }
+      el('circle', { cx:CX, cy:CY, r:R_IN-4, fill:'none', stroke:'var(--grid)', 'stroke-width':1 }, svg);
+
+      /* 各交易所时段环 */
+      EXCHANGES.forEach(function(ex, i){
+        var rr = ringRadii(i);
+        var st = statusOf(ex, now);
+        var fill = st.open ? 'var(--orange)' : 'var(--closed)';
+        var pieces = piecesFor(ex, now, refTz);
+        var g = el('g', { 'class':'arc', 'data-id':ex.id }, svg);
+        var title = el('title', {}, g);
+        title.textContent = ex.name + '（' + ex.city + '）' + (st.open ? ' · 开市中' : ' · 休市');
+        pieces.forEach(function(p){
+          var path = el('path', { d:arcPath(rr.rO, rr.rI, p.a, p.b), fill:fill }, g);
+          if(ex.id === state.selected){
+            path.setAttribute('stroke', 'var(--ink)');
+            path.setAttribute('stroke-width', '1.4');
+          }
+        });
+        /* 沿最长片段写交易所名称 */
+        var longest = null;
+        pieces.forEach(function(p){ if(!longest || (p.b-p.a) > (longest.b-longest.a)) longest = p; });
+        if(longest && (longest.b - longest.a) > 1.1){
+          var pid = 'tp-' + ex.id;
+          el('path', { id:pid, d:arcLinePath(rr.rM, longest.a + 0.06, longest.b - 0.02), fill:'none' }, defs);
+          var t = el('text', { 'font-size':10.5, fill:'#2e2c2a', opacity:0.88,
+                               'font-weight': ex.id===state.selected ? '700':'400' }, g);
+          var tp = el('textPath', { href:'#'+pid, startOffset:4 }, t);
+          tp.textContent = ex.name;
+        }
+        g.addEventListener('click', function(){ selectExchange(ex.id, true); });
+      });
+
+      /* 外圈黑环与小时数字 */
+      el('circle', { cx:CX, cy:CY, r:R_BAND, fill:'none', stroke:'var(--band)', 'stroke-width':BAND_W }, svg);
+      for(var hh=0; hh<24; hh++){
+        var label = hh === 0 ? '24' : pad(hh);
+        var pt = polar(R_BAND, hh);
+        var t2 = el('text', {
+          x:pt[0], y:pt[1], 'text-anchor':'middle', 'dominant-baseline':'central',
+          fill:'#ffffff', 'font-size':18, 'font-weight':600,
+          transform:'rotate(' + (hh*15) + ' ' + pt[0] + ' ' + pt[1] + ')'
+        }, svg);
+        t2.textContent = label;
+      }
+
+      /* 当前时刻在 24 小时盘上的标记点 */
+      nowDot = el('circle', { r:7.5, fill:'var(--orange)', stroke:'#fff', 'stroke-width':2.5 }, svg);
+
+      /* 中央时针 / 分针 / 秒针（参考时区） */
+      handsG = el('g', {}, svg);
+      function hand(len, wHead, wTail, tail, color, opacity){
+        var p = el('path', {
+          d:'M'+(CX-wHead)+' '+CY+' L'+CX+' '+(CY-len)+' L'+(CX+wHead)+' '+CY+' L'+CX+' '+(CY+tail)+' Z',
+          fill:color, opacity:opacity
+        }, handsG);
+        return p;
+      }
+      hourHand = hand(84, 8, 8, 20, '#26262a', 1);
+      minHand  = hand(118, 5.5, 5.5, 24, '#55555c', 1);
+      secHand  = hand(122, 1.6, 1.6, 26, '#f96a2c', 1);
+      el('circle', { cx:CX, cy:CY, r:9, fill:'#26262a' }, handsG);
+      el('circle', { cx:CX, cy:CY, r:3.4, fill:'#f96a2c' }, handsG);
+      updateHands(now);
+    }
+
+    function updateHands(now){
+      if(!handsG) return;
+      var p = partsInTz(state.refTz, now);
+      var ms = now.getMilliseconds();
+      var secA = ((p.S + ms/1000) / 60) * 360;
+      var minA = ((p.M + p.S/60) / 60) * 360;
+      var hourA = (((p.H % 12) + p.M/60) / 12) * 360;
+      hourHand.setAttribute('transform', 'rotate(' + hourA + ' ' + CX + ' ' + CY + ')');
+      minHand.setAttribute('transform', 'rotate(' + minA + ' ' + CX + ' ' + CY + ')');
+      secHand.setAttribute('transform', 'rotate(' + secA + ' ' + CX + ' ' + CY + ')');
+      var frac = (p.H + p.M/60 + p.S/3600);
+      var pt = polar(R_OUT + 1, frac);
+      nowDot.setAttribute('cx', pt[0]); nowDot.setAttribute('cy', pt[1]);
+    }
+
+    /* ============ 顶部状态卡 ============ */
+    var exSelect = document.getElementById('exSelect');
+    EXCHANGES.forEach(function(ex){
+      var o = document.createElement('option');
+      o.value = ex.id; o.textContent = ex.name;
+      exSelect.appendChild(o);
+    });
+    exSelect.value = state.selected;
+    exSelect.addEventListener('change', function(){ selectExchange(exSelect.value, false); });
+    document.getElementById('refTz').addEventListener('change', function(){
+      state.refTz = this.value;
+      state.wheelSig = '';
+      tick(true);
+    });
+
+    function selectExchange(id, scroll){
+      state.selected = id;
+      exSelect.value = id;
+      state.wheelSig = '';
+      tick(true);
+      if(scroll){
+        document.querySelector('.card').scrollIntoView({ behavior:'smooth', block:'start' });
+      }
+    }
+
+    function renderStatus(now){
+      var ex = EXCHANGES.filter(function(e){ return e.id === state.selected; })[0];
+      var refTz = state.refTz, refName = REF_NAMES[refTz];
+      var st = statusOf(ex, now);
+      var pill = document.getElementById('statusPill');
+      pill.classList.toggle('open', st.open);
+      document.getElementById('pillText').textContent = st.open ? '开市' : '休市';
+
+      var line, sub;
+      if(st.open){
+        line = '开市，' + fmtDateTimeInTz(refTz, st.until) + ' 收市';
+        sub = '距收市还有 ' + fmtDur(st.until - now) + ' · 当前为' + refName + '时间';
+      } else if(st.nextOpen){
+        line = '休市，' + fmtDateTimeInTz(refTz, st.nextOpen) + ' 开市';
+        sub = '距开市还有 ' + fmtDur(st.nextOpen - now) + ' · 当前为' + refName + '时间';
+      } else {
+        line = '休市'; sub = '';
+      }
+      document.getElementById('statusLine').textContent = line;
+      document.getElementById('statusSub').textContent = sub;
+
+      /* 本地时间与时段说明 */
+      var localSessions = ex.sessions.map(function(s){ return s[0] + '–' + s[1]; }).join(' · ');
+      document.getElementById('selMeta').textContent =
+        ex.city + '当地 ' + fmtTimeInTz(ex.tz, now) + ' · 交易时段（当地）' + localSessions;
+
+      /* 顶部时钟 */
+      var rp = partsInTz(refTz, now);
+      document.getElementById('bigClock').textContent = pad(rp.H) + ':' + pad(rp.M) + ':' + pad(rp.S);
+      document.getElementById('bigDate').textContent =
+        rp.y + '年' + rp.m + '月' + rp.d + '日 ' + WD_CN[rp.wd] + ' · ' + refName;
+      document.getElementById('tzNow').textContent = '';
+      document.getElementById('wdLabel').textContent = WD_CN[rp.wd];
+      document.getElementById('lhHours').textContent = refName + '时段';
+
+      /* 当日时段条 */
+      var bar = document.getElementById('daybar');
+      bar.querySelectorAll('.seg,.cursor').forEach(function(n){ n.remove(); });
+      var nowFrac = rp.H + rp.M/60 + rp.S/3600;
+      piecesFor(ex, now, refTz).forEach(function(p){
+        var seg = document.createElement('div');
+        seg.className = 'seg' + (p.b <= nowFrac ? ' past' : '');
+        seg.style.left = (p.a/24*100) + '%';
+        seg.style.width = ((p.b-p.a)/24*100) + '%';
+        bar.appendChild(seg);
+      });
+      var cur = document.createElement('div');
+      cur.className = 'cursor';
+      cur.style.left = (nowFrac/24*100) + '%';
+      bar.appendChild(cur);
+    }
+
+    /* ============ 底部列表与开市概览 ============ */
+    function renderList(now){
+      var refTz = state.refTz;
+      var list = document.getElementById('exList');
+      list.innerHTML = '';
+      var openNames = [];
+      EXCHANGES.forEach(function(ex){
+        var st = statusOf(ex, now);
+        if(st.open) openNames.push(ex.name);
+        var pieces = piecesFor(ex, now, refTz);
+        var hoursTxt = pieces.length
+          ? pieces.map(function(p){ return fracToHM(p.a) + '–' + fracToHM(p.b); }).join('<br>')
+          : '今日休市';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'row' + (st.open ? ' open' : '') + (ex.id === state.selected ? ' selected' : '');
+        var statusHtml = st.open
+          ? '<span class="st-open">开市中</span><small>距收市 ' + fmtDur(st.until - now) + '</small>'
+          : '<span class="st-closed">休市</span>' + (st.nextOpen ? '<small>距开市 ' + fmtDur(st.nextOpen - now) + '</small>' : '');
+        btn.innerHTML =
+          '<span class="dot"></span>' +
+          '<span class="r-main"><b>' + ex.name + '</b><i>' + ex.city + ' · 当地 ' + fmtTimeInTz(ex.tz, now) + '</i></span>' +
+          '<span class="r-hours">' + hoursTxt + '</span>' +
+          '<span class="r-status">' + statusHtml + '</span>';
+        btn.addEventListener('click', function(){ selectExchange(ex.id, true); });
+        list.appendChild(btn);
+      });
+      var on = document.getElementById('openNow');
+      if(openNames.length){
+        on.innerHTML = '现在开市中（' + openNames.length + '）：<b>' + openNames.join(' · ') + '</b>';
+      } else {
+        on.innerHTML = '<span class="none">当前没有交易所处于开市时段</span>';
+      }
+    }
+
+    /* ============ 主循环 ============ */
+    function tick(force){
+      var now = new Date();
+      renderStatus(now);
+      updateHands(now);
+      /* 开/休市状态组合变化时才重绘圆盘，避免每秒重排文字 */
+      var sig = state.refTz + '|' + state.selected + '|' +
+        EXCHANGES.map(function(ex){ return statusOf(ex, now).open ? '1' : '0'; }).join('') +
+        '|' + partsInTz(state.refTz, now).d;
+      if(force || sig !== state.wheelSig){
+        state.wheelSig = sig;
+        buildWheel(now);
+      }
+      if(force || now.getTime() - state.listStamp > 30000){
+        state.listStamp = now.getTime();
+        renderList(now);
+      }
+    }
+    tick(true);
+    setInterval(function(){ tick(false); }, 1000);
+    </script>
+  </body>
+</html>
